@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>取料長度最佳化試算</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background-color: #f4f7f6; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { border-bottom: 2px solid #2c3e50; padding-bottom: 10px; }
+        .section { margin-bottom: 20px; padding: 15px; border: 1px solid #eee; border-radius: 5px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #219150; }
+        .item-row { display: flex; gap: 10px; margin-bottom: 5px; }
+        .result { margin-top: 20px; white-space: pre-wrap; background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 5px; line-height: 1.6; }
+        .loss-hint { color: #e74c3c; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>取料切割試算器</h2>
+    
+    <div class="section">
+        <label>1. 原料資訊 (mm)</label>
+        <div class="item-row">
+            <input type="number" id="remnant" placeholder="廠內餘料長度 (若無則填0)">
+            <input type="number" id="standard" placeholder="整支新料長度 (如 6050)" value="6050">
+        </div>
+        <p class="loss-hint">* 設定：鋸切損耗 2mm</p>
+    </div>
+
+    <div class="section">
+        <label>2. 需求尺寸與數量</label>
+        <div id="demand-list">
+            <div class="item-row">
+                <input type="number" class="d-size" placeholder="尺寸 (mm)">
+                <input type="number" class="d-count" placeholder="數量">
+            </div>
+        </div>
+        <button onclick="addRow()" style="background-color: #3498db;">增加尺寸欄位</button>
+    </div>
+
+    <button onclick="calculate()">開始計算分配</button>
+
+    <div id="output" class="result" style="display:none;"></div>
+</div>
+
+<script>
+    const SAW_LOSS = 2;
+
+    function addRow() {
+        const div = document.createElement('div');
+        div.className = 'item-row';
+        div.innerHTML = '<input type="number" class="d-size" placeholder="尺寸 (mm)"><input type="number" class="d-count" placeholder="數量">';
+        document.getElementById('demand-list').appendChild(div);
+    }
+
+    function calculate() {
+        const remnantLen = parseFloat(document.getElementById('remnant').value) || 0;
+        const standardLen = parseFloat(document.getElementById('standard').value) || 0;
+        const sizes = document.getElementsByClassName('d-size');
+        const counts = document.getElementsByClassName('d-count');
+
+        let demands = [];
+        for (let i = 0; i < sizes.length; i++) {
+            let s = parseFloat(sizes[i].value);
+            let c = parseInt(counts[i].value);
+            if (s > 0 && c > 0) {
+                for (let j = 0; j < c; j++) demands.push(s);
+            }
+        }
+
+        // 由大到小排序需求 (遞減演算法)
+        demands.sort((a, b) => b - a);
+
+        // 初始化料支 (第一支嘗試使用餘料)
+        let bins = [];
+        if (remnantLen > 0) {
+            bins.push({ id: "廠內餘料", capacity: remnantLen, used: [] });
+        }
+
+        demands.forEach(item => {
+            let placed = false;
+            // 嘗試放入現有的料支
+            for (let bin of bins) {
+                let needed = item + (bin.used.length > 0 ? SAW_LOSS : 0);
+                if (bin.capacity >= needed) {
+                    bin.used.push(item);
+                    bin.capacity -= needed;
+                    placed = true;
+                    break;
+                }
+            }
+            // 若現有料支放不下，開新料
+            if (!placed) {
+                if (item > standardLen) {
+                    alert("錯誤：需求尺寸 " + item + " 遠大於新料長度！");
+                    return;
+                }
+                let newBin = { id: "新料 " + (bins.filter(b => b.id.includes("新料")).length + 1), capacity: standardLen - item, used: [item] };
+                bins.push(newBin);
+            }
+        });
+
+        displayResult(bins);
+    }
+
+    function displayResult(bins) {
+        const out = document.getElementById('output');
+        out.style.display = 'block';
+        let html = "<strong>【計算結果】</strong>\n\n";
+        
+        let totalNew = bins.filter(b => b.id.includes("新料")).length;
+        
+        bins.forEach(bin => {
+            html += `● ${bin.id} (${(bin.capacity + bin.used.reduce((a,b)=>a+b,0) + (bin.used.length-1)*SAW_LOSS).toFixed(0)} mm):\n`;
+            html += `   切割清單: ${bin.used.join('mm, ')}mm\n`;
+            html += `   剩餘廢料: ${bin.capacity.toFixed(1)} mm\n`;
+            html += `--------------------------------\n`;
+        });
+
+        html += `\n<strong>總計消耗新料：${totalNew} 支</strong>`;
+        out.innerText = html;
+    }
+</script>
+
+</body>
+</html>
