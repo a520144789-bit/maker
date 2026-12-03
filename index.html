@@ -1,878 +1,1024 @@
 
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>型材最佳切割排料系統</title>
+<title>取料長度最佳化試算</title>
 
 <style>
 * { box-sizing: border-box; }
 
 body {
-    font-family: Arial, "Microsoft JhengHei", sans-serif;
-    margin: 15px;
-    background: #f4f7f6;
-    color: #333;
+  font-family: Arial, "Microsoft JhengHei", sans-serif;
+  margin: 0;
+  padding: 20px;
+  background: #f3f5f7;
+  color: #263238;
 }
 
 .container {
-    max-width: 900px;
-    margin: auto;
-    background: white;
-    padding: 20px;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px #0001;
+  max-width: 1200px;
+  margin: auto;
+}
+
+h1 {
+  font-size: 25px;
+  margin: 0 0 20px;
 }
 
 h2 {
-    border-bottom: 2px solid #2c3e50;
-    padding-bottom: 12px;
+  font-size: 18px;
+  margin: 0 0 14px;
 }
 
-.section {
-    margin-bottom: 18px;
-    padding: 15px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
+.panel {
+  background: white;
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.05);
 }
 
-label {
-    display: block;
-    font-weight: bold;
-    margin-bottom: 6px;
+.settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
 }
 
-.item-row {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 8px;
+.field label {
+  display: block;
+  font-size: 13px;
+  color: #54616b;
+  margin-bottom: 6px;
 }
 
 input {
-    width: 100%;
-    min-width: 0;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    font-size: 16px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #ccd3d8;
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+input:focus {
+  outline: none;
+  border-color: #2878bd;
+}
+
+.demand-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.demand-table th,
+.demand-table td {
+  padding: 7px;
+  border-bottom: 1px solid #e5e9ec;
+  text-align: left;
+}
+
+.demand-table th {
+  font-size: 13px;
+  color: #52616b;
+}
+
+.demand-table input {
+  max-width: 180px;
 }
 
 button {
-    border: none;
-    padding: 11px 18px;
-    border-radius: 5px;
-    cursor: pointer;
-    color: white;
-    font-size: 15px;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-button:hover { opacity: .85; }
-
-.primary { background: #27ae60; }
-.secondary { background: #3498db; }
-.print-button { background: #34495e; }
-.delete { background: #e74c3c; padding: 8px 12px; }
-
-.hint {
-    font-size: 13px;
-    color: #777;
-    line-height: 1.6;
+button:hover {
+  opacity: .88;
 }
 
-.result {
-    margin-top: 20px;
+.primary {
+  background: #1769aa;
+  color: white;
 }
 
-.bin {
-    border: 1px solid #ddd;
-    border-radius: 7px;
-    padding: 14px;
-    margin-bottom: 12px;
-    background: #fafafa;
+.secondary {
+  background: #e8edf1;
+  color: #263238;
 }
 
-.bin h3 {
-    margin: 0 0 10px;
-    color: #2c3e50;
+.danger {
+  background: #fbe8e8;
+  color: #a32b2b;
+  padding: 7px 10px;
 }
 
-.bin p {
-    margin: 6px 0;
-    line-height: 1.5;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
 }
-
-.good { color: #219150; font-weight: bold; }
-.warning { color: #d35400; font-weight: bold; }
 
 .summary {
-    background: #2c3e50;
-    color: white;
-    padding: 16px;
-    border-radius: 7px;
-    line-height: 1.8;
-    margin-top: 15px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin-bottom: 15px;
 }
 
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 12px;
+.summary-item {
+  background: #f2f6f9;
+  border-radius: 7px;
+  padding: 12px;
 }
 
-th, td {
-    padding: 9px;
-    border-bottom: 1px solid #ddd;
-    text-align: right;
+.summary-item .label {
+  font-size: 12px;
+  color: #63717c;
 }
 
-th:first-child, td:first-child {
-    text-align: left;
+.summary-item .value {
+  font-size: 21px;
+  font-weight: 700;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
 }
 
-.print-header,
-.print-footer {
-    display: none;
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-@media(max-width: 500px) {
-    body { margin: 8px; }
-    .container { padding: 12px; }
+.result-meta {
+  font-size: 13px;
+  color: #687781;
+  line-height: 1.8;
 }
 
-/* ===== A4 列印設定 ===== */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid #cbd3d9;
+  border-radius: 6px;
+}
 
-@page {
-    size: A4 portrait;
-    margin: 12mm;
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.matrix th,
+.matrix td {
+  border: 1px solid #cbd3d9;
+  padding: 8px 7px;
+  white-space: nowrap;
+}
+
+.matrix thead th {
+  background: #e8eef3;
+  font-weight: 700;
+}
+
+.matrix thead tr:first-child th {
+  background: #dce7ef;
+  font-size: 14px;
+}
+
+.matrix th:first-child,
+.matrix td:first-child {
+  background: #f3f5f7;
+  font-weight: 700;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.matrix thead th:first-child {
+  z-index: 3;
+}
+
+.matrix .stock-length {
+  font-size: 12px;
+  color: #52616b;
+  font-weight: 400;
+}
+
+.matrix .qty {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.matrix .summary-row td {
+  background: #f6f8fa;
+  font-weight: 600;
+}
+
+.matrix .remaining-row td {
+  background: #edf3f7;
+  font-weight: 700;
+}
+
+.status {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status.tight {
+  background: #d9f0df;
+  color: #216b38;
+}
+
+.status.reusable {
+  background: #dcecff;
+  color: #245c94;
+}
+
+.status.scrap {
+  background: #fff0d4;
+  color: #895b12;
+}
+
+.status.unused {
+  background: #e9ecef;
+  color: #5c6670;
+}
+
+.note {
+  font-size: 12px;
+  color: #687781;
+  line-height: 1.7;
+  margin-top: 12px;
+}
+
+.error {
+  color: #b3261e;
+  background: #fff0ef;
+  border-radius: 6px;
+  padding: 10px;
+  margin-top: 12px;
+  display: none;
+}
+
+.result-section {
+  display: none;
 }
 
 @media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
 
-    body {
-        margin: 0;
-        padding: 0;
-        background: white;
-        color: black;
-        font-size: 10pt;
-    }
+  body {
+    background: white;
+    padding: 0;
+    color: black;
+  }
 
-    .container {
-        max-width: none;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        box-shadow: none;
-        border-radius: 0;
-    }
+  .container {
+    max-width: none;
+  }
 
-    .container > h2,
-    .section,
-    .primary,
-    .secondary,
-    .delete,
-    .print-button,
-    .screen-only {
-        display: none !important;
-    }
+  h1 {
+    font-size: 19px;
+    margin-bottom: 8px;
+  }
 
-    .result {
-        display: block !important;
-        margin: 0;
-    }
+  .no-print,
+  .panel.input-panel,
+  .actions {
+    display: none !important;
+  }
 
-    .print-header {
-        display: block !important;
-        text-align: center;
-        margin-bottom: 14px;
-    }
+  .panel {
+    box-shadow: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
 
-    .print-header h1 {
-        font-size: 19pt;
-        margin: 0 0 12px;
-    }
+  .result-section {
+    display: block !important;
+  }
 
-    .print-meta {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 7px 18px;
-        text-align: left;
-        font-size: 9pt;
-        border: 1px solid #777;
-        padding: 10px;
-    }
+  .summary {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+    margin: 8px 0;
+  }
 
-    .bin {
-        background: white;
-        border: 1px solid #888;
-        border-radius: 0;
-        padding: 9px;
-        margin-bottom: 8px;
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
+  .summary-item {
+    border: 1px solid #bbb;
+    background: white;
+    padding: 6px;
+  }
 
-    .bin h3 {
-        font-size: 11pt;
-        color: black;
-        margin-bottom: 6px;
-    }
+  .summary-item .label {
+    font-size: 9px;
+  }
 
-    .bin p {
-        font-size: 9pt;
-        margin: 4px 0;
-    }
+  .summary-item .value {
+    font-size: 14px;
+    margin-top: 2px;
+  }
 
-    .good, .warning {
-        color: black !important;
-    }
+  .result-meta {
+    font-size: 10px;
+    color: black;
+  }
 
-    .summary {
-        background: white !important;
-        color: black !important;
-        border: 1px solid #777;
-        border-radius: 0;
-        padding: 10px;
-        font-size: 9pt;
-        line-height: 1.7;
-        break-inside: avoid;
-    }
+  .table-wrap {
+    overflow: visible;
+    border: none;
+  }
 
-    table {
-        font-size: 9pt;
-        margin-top: 8px;
-    }
+  .matrix {
+    width: 100%;
+    font-size: 9px;
+    table-layout: auto;
+  }
 
-    th, td {
-        padding: 5px 7px;
-        border: 1px solid #aaa;
-    }
+  .matrix th,
+  .matrix td {
+    padding: 5px 4px;
+    white-space: nowrap;
+  }
 
-    th {
-        background: #eee !important;
-    }
+  .matrix thead {
+    display: table-header-group;
+  }
 
-    tr {
-        break-inside: avoid;
-    }
+  .matrix tr {
+    break-inside: avoid;
+  }
 
-    h3 {
-        break-after: avoid;
-    }
+  .matrix th:first-child,
+  .matrix td:first-child {
+    position: static;
+  }
 
-    .print-footer {
-        display: block !important;
-        margin-top: 22px;
-        font-size: 9pt;
-        break-inside: avoid;
-    }
+  .status {
+    font-size: 8px;
+    padding: 2px 3px;
+  }
 
-    .signature {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 30px;
-        margin-top: 25px;
-    }
-
-    .signature div {
-        border-bottom: 1px solid #555;
-        padding-bottom: 5px;
-    }
-
-    * {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
+  .note {
+    font-size: 9px;
+    color: black;
+  }
 }
 </style>
 </head>
 
 <body>
-
 <div class="container">
 
-<h2>型材最佳切割排料系統</h2>
+  <h1>取料長度最佳化試算</h1>
 
-<!-- 工單資訊 -->
-<div class="section">
-    <label>0. 工單資訊</label>
+  <section class="panel input-panel">
+    <h2>一、原料設定</h2>
 
-    <div class="item-row">
-        <input type="text" id="workOrder"
-               placeholder="工單編號（選填）">
-        <input type="text" id="materialName"
-               placeholder="材料名稱／規格（選填）">
+    <div class="settings">
+      <div class="field">
+        <label>現有餘料長度（mm）</label>
+        <input type="number" id="remnant" value="5230" min="0">
+      </div>
+
+      <div class="field">
+        <label>新料標準長度（mm）</label>
+        <input type="number" id="standard" value="6000" min="1">
+      </div>
+
+      <div class="field">
+        <label>每次鋸切損耗（mm）</label>
+        <input type="number" id="kerf" value="2" min="0">
+      </div>
+
+      <div class="field">
+        <label>接近滿料判定（mm）</label>
+        <input type="number" id="targetWaste" value="30" min="0">
+      </div>
+
+      <div class="field">
+        <label>可回收餘料最低長度（mm）</label>
+        <input type="number" id="minReusable" value="300" min="1">
+      </div>
     </div>
 
-    <div class="item-row">
-        <div style="flex:1">
-            <label>操作人員</label>
-            <input type="text" id="operator" placeholder="操作人員">
-        </div>
-        <div style="flex:1">
-            <label>覆核人員</label>
-            <input type="text" id="checker" placeholder="覆核人員">
-        </div>
+    <div class="note">
+      鋸切次數採用「成品支數 − 1」計算。<br>
+      例如同一支原料切出 5 件成品，計算 4 次鋸切。
     </div>
-</div>
+  </section>
 
-<!-- 原料資訊 -->
-<div class="section">
-    <label>1. 原料資訊 (mm)</label>
+  <section class="panel input-panel">
+    <h2>二、成品需求</h2>
 
-    <div class="item-row">
-        <input type="number" id="remnant"
-               placeholder="庫存餘料長度">
-        <input type="number" id="standard"
-               value="6000" placeholder="新料長度">
-    </div>
+    <table class="demand-table">
+      <thead>
+        <tr>
+          <th>成品長度（mm）</th>
+          <th>需求數量</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="demandBody"></tbody>
+    </table>
 
-    <div class="item-row">
-        <div style="flex:1">
-            <label>鋸切損耗 (mm)</label>
-            <input type="number" id="kerf" value="2" min="0">
-        </div>
-        <div style="flex:1">
-            <label>接近滿料門檻 (mm)</label>
-            <input type="number" id="targetWaste" value="30" min="0">
-        </div>
+    <div class="actions">
+      <button class="secondary" onclick="addDemandRow()">＋ 新增尺寸</button>
+      <button class="secondary" onclick="loadExample()">載入前次測試資料</button>
+      <button class="secondary" onclick="clearDemand()">清空需求</button>
     </div>
 
-    <div class="item-row">
-        <div style="flex:1">
-            <label>最低可回收餘料 (mm)</label>
-            <input type="number" id="minReusable" value="300" min="1">
-        </div>
+    <div class="actions">
+      <button class="primary" onclick="calculate()">開始最佳化計算</button>
     </div>
 
-    <p class="hint">
-        每支材料 N 件成品，計算 N-1 次鋸切。
-        優先減少新料、利用庫存，並集中可回收長料。
-    </p>
-</div>
+    <div id="errorBox" class="error"></div>
+  </section>
 
-<!-- 需求尺寸 -->
-<div class="section">
-    <label>2. 成品需求尺寸與數量</label>
+  <section class="panel result-section" id="resultSection">
+    <div class="result-header">
+      <div>
+        <h2>三、取料配置矩陣</h2>
+        <div class="result-meta" id="resultMeta"></div>
+      </div>
 
-    <div id="demand-list">
-        <div class="item-row">
-            <input type="number" class="d-size" placeholder="尺寸 mm">
-            <input type="number" class="d-count" placeholder="數量">
-            <button class="delete" onclick="removeRow(this)">－</button>
-        </div>
+      <button class="primary no-print" onclick="window.print()">列印 A4 橫式表格</button>
     </div>
 
-    <button class="secondary" onclick="addRow()">＋ 增加尺寸</button>
-</div>
+    <div class="summary" id="summary"></div>
 
-<button class="primary" onclick="calculate()" style="width:100%">
-    開始最佳化排料
-</button>
+    <div class="table-wrap">
+      <table class="matrix" id="matrixTable"></table>
+    </div>
 
-<button id="printBtn" class="print-button"
-        onclick="printReport()"
-        style="display:none;width:100%;margin-top:10px;">
-    列印 A4 排料單／儲存 PDF
-</button>
-
-<div id="output" class="result"></div>
+    <div class="note">
+      狀態說明：
+      <span class="status tight">接近滿料</span>
+      剩餘長度在設定的接近滿料範圍內；
+      <span class="status reusable">可回收</span>
+      剩餘長度達到可回收標準；
+      <span class="status scrap">零碎餘料</span>
+      剩餘長度介於兩者之間。
+      <br>
+      本系統採啟發式搜尋，提供可行的最佳化建議，不保證數學上的全域最優解。
+    </div>
+  </section>
 
 </div>
 
 <script>
-
 const BEAM_WIDTH = 6000;
 
-// 預設日期
-document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("workOrder").value = "";
-});
+function addDemandRow(size = "", count = "") {
+  const tbody = document.getElementById("demandBody");
+  const tr = document.createElement("tr");
 
-// 新增尺寸欄位
-function addRow() {
-    const div = document.createElement("div");
-    div.className = "item-row";
+  tr.innerHTML = `
+    <td><input type="number" class="size-input" min="1" value="${size}"></td>
+    <td><input type="number" class="count-input" min="1" value="${count}"></td>
+    <td><button class="danger" onclick="this.closest('tr').remove()">刪除</button></td>
+  `;
 
-    div.innerHTML = `
-        <input type="number" class="d-size" placeholder="尺寸 mm">
-        <input type="number" class="d-count" placeholder="數量">
-        <button class="delete" onclick="removeRow(this)">－</button>
-    `;
-
-    document.getElementById("demand-list").appendChild(div);
+  tbody.appendChild(tr);
 }
 
-// 刪除尺寸欄位
-function removeRow(btn) {
-    const rows = document.querySelectorAll("#demand-list .item-row");
-
-    if (rows.length > 1) {
-        btn.parentElement.remove();
-    }
+function clearDemand() {
+  document.getElementById("demandBody").innerHTML = "";
+  addDemandRow();
 }
 
-// 計算剩餘長度
-function remaining(bin) {
-    return bin.stock -
-        bin.used.reduce((a, b) => a + b, 0) -
-        Math.max(0, bin.used.length - 1) * bin.kerf;
+function loadExample() {
+  document.getElementById("remnant").value = 5230;
+  document.getElementById("standard").value = 6000;
+  document.getElementById("kerf").value = 2;
+
+  const data = [
+    [1760, 4],
+    [1385, 4],
+    [1285, 3],
+    [1100, 1],
+    [1055, 2],
+    [909, 2],
+    [562, 1],
+    [512, 1],
+    [412, 1],
+    [410, 1],
+    [382, 2],
+    [369, 4]
+  ];
+
+  document.getElementById("demandBody").innerHTML = "";
+  data.forEach(([size, count]) => addDemandRow(size, count));
 }
 
-// 搜尋狀態識別
-function signature(state) {
-    return state.bins.map(b =>
-        `${b.stock}:${remaining(b)}:${b.used.length}`
-    ).sort().join("|");
+function showError(message) {
+  const box = document.getElementById("errorBox");
+  box.textContent = message;
+  box.style.display = "block";
 }
 
-// 搜尋過程評分
-function beamScore(state) {
-    const concentration = state.bins.reduce(
-        (sum, b) => sum + Math.pow(remaining(b), 2), 0
-    );
-
-    return state.bins.length * 1e9 - concentration;
+function hideError() {
+  document.getElementById("errorBox").style.display = "none";
 }
 
-// 最終方案評分
-function finalScore(state, cfg) {
+function getDemand() {
+  const rows = [...document.querySelectorAll("#demandBody tr")];
+  const demand = new Map();
 
-    const bins = state.bins.filter(b => b.used.length > 0);
+  for (const row of rows) {
+    const sizeValue = row.querySelector(".size-input").value.trim();
+    const countValue = row.querySelector(".count-input").value.trim();
 
-    const tight = bins.filter(
-        b => remaining(b) <= cfg.targetWaste
-    ).length;
+    if (sizeValue === "" && countValue === "") continue;
 
-    const bad = bins.filter(
-        b => remaining(b) > cfg.targetWaste &&
-             remaining(b) < cfg.minReusable
-    );
+    const size = Number(sizeValue);
+    const count = Number(countValue);
 
-    const badWaste = bad.reduce(
-        (sum, b) => sum + remaining(b), 0
-    );
-
-    const newCount = bins.filter(b => !b.isRemnant).length;
-    const remnantUsed = bins.some(b => b.isRemnant);
-
-    return [
-        newCount,
-        cfg.hasRemnant && !remnantUsed ? 1 : 0,
-        bad.length,
-        -tight,
-        badWaste
-    ];
-}
-
-function better(a, b, cfg) {
-    if (!b) return true;
-
-    const x = finalScore(a, cfg);
-    const y = finalScore(b, cfg);
-
-    for (let i = 0; i < x.length; i++) {
-        if (x[i] !== y[i]) return x[i] < y[i];
+    if (!Number.isInteger(size) || size <= 0) {
+      throw new Error("成品長度必須是大於 0 的整數。");
     }
 
-    return false;
-}
-
-// 組合搜尋
-function optimize(demands, cfg) {
-
-    let initialBins = [];
-
-    if (cfg.remnant > 0) {
-        initialBins.push({
-            id: "廠內餘料",
-            stock: cfg.remnant,
-            used: [],
-            kerf: cfg.kerf,
-            isRemnant: true
-        });
+    if (!Number.isInteger(count) || count <= 0) {
+      throw new Error("需求數量必須是大於 0 的整數。");
     }
 
-    let beam = [{
-        bins: initialBins
-    }];
+    demand.set(size, (demand.get(size) || 0) + count);
+  }
 
-    for (let i = 0; i < demands.length; i++) {
+  if (demand.size === 0) {
+    throw new Error("請至少輸入一筆成品需求。");
+  }
 
-        const item = demands[i];
-        const candidates = [];
-        const seen = new Set();
-
-        for (const state of beam) {
-
-            // 放入現有材料
-            for (let j = 0; j < state.bins.length; j++) {
-
-                const bin = state.bins[j];
-
-                const loss = bin.used.length > 0
-                    ? cfg.kerf : 0;
-
-                if (remaining(bin) < item + loss) continue;
-
-                const previous = state.bins.slice(0, j);
-
-                if (previous.some(b =>
-                    b.stock === bin.stock &&
-                    remaining(b) === remaining(bin) &&
-                    b.used.length === bin.used.length
-                )) continue;
-
-                const next = {
-                    bins: state.bins.map(b => ({
-                        ...b,
-                        used: [...b.used]
-                    }))
-                };
-
-                next.bins[j].used.push(item);
-
-                const key = signature(next);
-
-                if (!seen.has(key)) {
-                    seen.add(key);
-                    candidates.push(next);
-                }
-            }
-
-            // 開啟新料
-            if (item <= cfg.standard) {
-
-                const next = {
-                    bins: state.bins.map(b => ({
-                        ...b,
-                        used: [...b.used]
-                    }))
-                };
-
-                next.bins.push({
-                    id: "新料",
-                    stock: cfg.standard,
-                    used: [item],
-                    kerf: cfg.kerf,
-                    isRemnant: false
-                });
-
-                const key = signature(next);
-
-                if (!seen.has(key)) {
-                    seen.add(key);
-                    candidates.push(next);
-                }
-            }
-        }
-
-        if (candidates.length === 0) {
-            throw new Error(
-                "無法完成排料，請檢查尺寸是否超過原料長度。"
-            );
-        }
-
-        candidates.sort((a, b) =>
-            beamScore(a) - beamScore(b)
-        );
-
-        beam = candidates.slice(0, BEAM_WIDTH);
-    }
-
-    let best = null;
-
-    for (const state of beam) {
-        if (better(state, best, cfg)) {
-            best = state;
-        }
-    }
-
-    return best.bins.filter(b => b.used.length > 0);
+  return demand;
 }
 
-// 主計算函式
-function calculate() {
-
-    const output = document.getElementById("output");
-
-    try {
-
-        const cfg = {
-            remnant: Number(document.getElementById("remnant").value) || 0,
-            standard: Number(document.getElementById("standard").value),
-            kerf: Number(document.getElementById("kerf").value),
-            targetWaste: Number(document.getElementById("targetWaste").value),
-            minReusable: Number(document.getElementById("minReusable").value)
-        };
-
-        cfg.hasRemnant = cfg.remnant > 0;
-
-        if (
-            cfg.standard <= 0 ||
-            cfg.kerf < 0 ||
-            cfg.targetWaste < 0 ||
-            cfg.minReusable <= 0 ||
-            cfg.remnant < 0
-        ) {
-            throw new Error("原料及鋸切參數設定不正確。");
-        }
-
-        if (cfg.minReusable <= cfg.targetWaste) {
-            throw new Error("最低回收長度必須大於滿料餘料門檻。");
-        }
-
-        if (cfg.remnant > 0 && cfg.remnant <= cfg.kerf) {
-            throw new Error("庫存餘料長度不足。");
-        }
-
-        const sizes = document.querySelectorAll(".d-size");
-        const counts = document.querySelectorAll(".d-count");
-
-        const demandMap = new Map();
-
-        for (let i = 0; i < sizes.length; i++) {
-
-            const s = Number(sizes[i].value);
-            const c = Number(counts[i].value);
-
-            if (!sizes[i].value && !counts[i].value) continue;
-
-            if (
-                !Number.isInteger(s) || s <= 0 ||
-                !Number.isInteger(c) || c <= 0
-            ) {
-                throw new Error("尺寸及數量必須是正整數。");
-            }
-
-            if (s > cfg.standard) {
-                throw new Error("尺寸 " + s + " mm 超過新料長度。");
-            }
-
-            demandMap.set(s, (demandMap.get(s) || 0) + c);
-        }
-
-        if (demandMap.size === 0) {
-            throw new Error("請先輸入需求尺寸及數量。");
-        }
-
-        let demands = [];
-
-        for (const [size, count] of demandMap) {
-            for (let i = 0; i < count; i++) {
-                demands.push(size);
-            }
-        }
-
-        demands.sort((a, b) => b - a);
-
-        if (demands.length > 150) {
-            throw new Error("目前搜尋版本最多支援150件成品。");
-        }
-
-        const totalLength = demands.reduce((a, b) => a + b, 0);
-
-        const bins = optimize(demands, cfg);
-
-        displayResult(bins, demandMap, totalLength, cfg);
-
-        document.getElementById("printBtn").style.display = "block";
-
-    } catch (err) {
-
-        output.style.display = "block";
-
-        output.innerHTML =
-            `<p class="warning">${escapeHTML(err.message)}</p>`;
-
-        document.getElementById("printBtn").style.display = "none";
-    }
+function remaining(bin, kerf) {
+  const count = bin.pieces.length;
+  const used = bin.pieces.reduce((sum, p) => sum + p, 0);
+  const cuts = Math.max(0, count - 1);
+  return bin.stock - used - cuts * kerf;
 }
 
-// HTML 安全處理
-function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, c => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    }[c]));
+function cloneState(state) {
+  return {
+    bins: state.bins.map(bin => ({
+      type: bin.type,
+      stock: bin.stock,
+      pieces: [...bin.pieces]
+    }))
+  };
 }
 
-// 顯示計算結果
-function displayResult(bins, demandMap, totalLength, cfg) {
+function newBarsCount(state) {
+  return state.bins.filter(b => b.type === "new").length;
+}
 
-    const output = document.getElementById("output");
+function remnantUsed(state) {
+  const bin = state.bins.find(b => b.type === "remnant");
+  return !!bin && bin.pieces.length > 0;
+}
 
-    let totalNew = 0;
-    let totalWaste = 0;
-    let totalKerf = 0;
-    let reusableWaste = 0;
-    let smallWaste = 0;
+function getWasteStats(state, kerf, targetWaste, minReusable) {
+  const bins = state.bins.filter(b => b.pieces.length > 0);
+  const wastes = bins.map(b => remaining(b, kerf));
 
-    const actual = new Map();
+  const smallScraps = wastes.filter(
+    w => w > targetWaste && w < minReusable
+  ).length;
 
-    const workOrder =
-        document.getElementById("workOrder").value || "未填寫";
+  const tightCount = wastes.filter(
+    w => w <= targetWaste
+  ).length;
 
-    const materialName =
-        document.getElementById("materialName").value || "未填寫";
+  const concentration = wastes.reduce(
+    (sum, w) => sum + w * w, 0
+  );
 
-    const operator =
-        document.getElementById("operator").value || "未填寫";
+  return { smallScraps, tightCount, concentration };
+}
 
-    const checker =
-        document.getElementById("checker").value || "未填寫";
+function beamScore(state, kerf, targetWaste, minReusable) {
+  const newCount = newBarsCount(state);
+  const usedRemnant = remnantUsed(state);
+  const stats = getWasteStats(state, kerf, targetWaste, minReusable);
 
-    const date = new Date().toLocaleDateString("zh-TW");
+  // 優先減少新料支數，再優先利用現有餘料，
+  // 最後集中剩餘長度，減少零碎餘料。
+  return (
+    newCount * 1e12 +
+    (usedRemnant ? 0 : 1e10) +
+    stats.smallScraps * 1e7 -
+    stats.tightCount * 1e4 -
+    stats.concentration / 1000
+  );
+}
 
-    let html = `
-    <div class="print-header">
-        <h1>型材切割排料單</h1>
+function finalCompare(a, b, kerf, targetWaste, minReusable) {
+  const aNew = newBarsCount(a);
+  const bNew = newBarsCount(b);
+  if (aNew !== bNew) return aNew - bNew;
 
-        <div class="print-meta">
-            <div><strong>工單編號：</strong>${escapeHTML(workOrder)}</div>
-            <div><strong>日期：</strong>${date}</div>
-            <div><strong>材料規格：</strong>${escapeHTML(materialName)}</div>
-            <div><strong>新料長度：</strong>${cfg.standard} mm</div>
-            <div><strong>庫存餘料：</strong>${cfg.remnant || 0} mm</div>
-            <div><strong>鋸切損耗：</strong>${cfg.kerf} mm</div>
-        </div>
-    </div>
+  const aRemnant = remnantUsed(a) ? 0 : 1;
+  const bRemnant = remnantUsed(b) ? 0 : 1;
+  if (aRemnant !== bRemnant) return aRemnant - bRemnant;
 
-    <h3>【切割配置明細】</h3>
-    `;
+  const sa = getWasteStats(a, kerf, targetWaste, minReusable);
+  const sb = getWasteStats(b, kerf, targetWaste, minReusable);
 
-    let newIndex = 0;
+  if (sa.smallScraps !== sb.smallScraps) {
+    return sa.smallScraps - sb.smallScraps;
+  }
 
-    bins.forEach((bin, index) => {
+  if (sa.tightCount !== sb.tightCount) {
+    return sb.tightCount - sa.tightCount;
+  }
 
-        const waste = remaining(bin);
-        const cuts = Math.max(0, bin.used.length - 1);
-        const kerfLoss = cuts * cfg.kerf;
-        const productTotal = bin.used.reduce((a,b) => a+b, 0);
+  if (sa.concentration !== sb.concentration) {
+    return sb.concentration - sa.concentration;
+  }
 
-        if (!bin.isRemnant) {
-            totalNew++;
-            newIndex++;
-        }
+  return 0;
+}
 
-        totalWaste += waste;
-        totalKerf += kerfLoss;
+function stateSignature(state, kerf) {
+  return state.bins
+    .map(bin => {
+      const rem = remaining(bin, kerf);
+      return `${bin.type}:${rem}:${bin.pieces.length}`;
+    })
+    .sort()
+    .join("|");
+}
 
-        if (waste >= cfg.minReusable) {
-            reusableWaste += waste;
-        } else if (waste > cfg.targetWaste) {
-            smallWaste += waste;
-        }
+function optimize(demand, remnantLength, stockLength, kerf, targetWaste, minReusable) {
+  const pieces = [];
 
-        bin.used.forEach(size => {
-            actual.set(size, (actual.get(size) || 0) + 1);
-        });
-
-        const materialName = bin.isRemnant
-            ? "廠內餘料"
-            : "新料 " + newIndex;
-
-        const status = waste <= cfg.targetWaste
-            ? '<span class="good">接近滿料</span>'
-            : waste >= cfg.minReusable
-                ? '<span class="good">可回收長料</span>'
-                : '<span class="warning">零碎餘料</span>';
-
-        html += `
-        <div class="bin">
-            <h3>${materialName}（${bin.stock} mm）</h3>
-            <p><strong>切割清單：</strong>${bin.used.join(" mm、 ")} mm</p>
-            <p>成品數量：${bin.used.length} 支</p>
-            <p>成品總長：${productTotal} mm</p>
-            <p>切鋸次數：${cuts} 次</p>
-            <p>鋸切損耗：${kerfLoss} mm</p>
-            <p>剩餘長度：<strong>${waste} mm</strong></p>
-            <p>狀態：${status}</p>
-        </div>`;
+  [...demand.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .forEach(([size, count]) => {
+      for (let i = 0; i < count; i++) pieces.push(size);
     });
 
-    // 成品核對表
-    html += `
-    <h3>【成品數量核對】</h3>
-    <table>
-        <thead>
-            <tr>
-                <th>尺寸 (mm)</th>
-                <th>需求數量</th>
-                <th>配置數量</th>
-                <th>核對</th>
-            </tr>
-        </thead>
-        <tbody>
-    `;
+  if (pieces.some(p => p > stockLength)) {
+    throw new Error("有成品長度超過新料長度，無法加工。");
+  }
 
-    for (const [size, count] of [...demandMap].sort((a,b) => b[0]-a[0])) {
+  if (remnantLength > 0 && pieces.some(p => p > remnantLength) &&
+      pieces.every(p => p > remnantLength)) {
+    throw new Error("所有成品都超過現有餘料長度，請檢查輸入。");
+  }
 
-        const used = actual.get(size) || 0;
+  let beam = [{
+    bins: remnantLength > 0
+      ? [{ type: "remnant", stock: remnantLength, pieces: [] }]
+      : []
+  }];
 
-        html += `
-        <tr>
-            <td>${size}</td>
-            <td>${count}</td>
-            <td>${used}</td>
-            <td>${count === used ? "✓" : "✗"}</td>
-        </tr>`;
+  for (const piece of pieces) {
+    const candidates = [];
+    const seen = new Set();
+
+    for (const state of beam) {
+      // 嘗試放入現有原料
+      for (let i = 0; i < state.bins.length; i++) {
+        const bin = state.bins[i];
+        const needed = piece + (bin.pieces.length > 0 ? kerf : 0);
+
+        if (remaining(bin, kerf) < needed) continue;
+
+        // 相同剩餘長度的同類原料只需嘗試一次
+        const duplicate = state.bins.slice(0, i).some(other =>
+          other.type === bin.type &&
+          other.stock === bin.stock &&
+          other.pieces.length === bin.pieces.length &&
+          remaining(other, kerf) === remaining(bin, kerf)
+        );
+
+        if (duplicate) continue;
+
+        const next = cloneState(state);
+        next.bins[i].pieces.push(piece);
+
+        const sig = stateSignature(next, kerf);
+        if (!seen.has(sig)) {
+          seen.add(sig);
+          candidates.push(next);
+        }
+      }
+
+      // 嘗試開啟一支新料
+      const next = cloneState(state);
+      next.bins.push({
+        type: "new",
+        stock: stockLength,
+        pieces: [piece]
+      });
+
+      const sig = stateSignature(next, kerf);
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        candidates.push(next);
+      }
     }
 
-    html += `</tbody></table>`;
+    candidates.sort((a, b) =>
+      beamScore(a, kerf, targetWaste, minReusable) -
+      beamScore(b, kerf, targetWaste, minReusable)
+    );
 
-    const totalStock = bins.reduce((a,b) => a+b.stock, 0);
-    const totalPieces = bins.reduce((a,b) => a+b.used.length, 0);
-    const reusableCount = bins.filter(
-        b => remaining(b) >= cfg.minReusable
-    ).length;
+    beam = candidates.slice(0, BEAM_WIDTH);
 
-    html += `
-    <div class="summary">
-        <strong>【材料使用統計】</strong><br>
-        使用新料：${totalNew} 支<br>
-        使用庫存餘料：${bins.some(b => b.isRemnant) ? "是" : "否"}<br>
-        成品總數：${totalPieces} 支<br>
-        成品總長：${totalLength} mm<br>
-        總投入材料：${totalStock} mm<br>
-        切鋸總損耗：${totalKerf} mm<br>
-        總剩餘長度：${totalWaste} mm<br>
-        可回收餘料：${reusableWaste} mm（${reusableCount} 支）<br>
-        零碎餘料：${smallWaste} mm
-    </div>
+    if (beam.length === 0) {
+      throw new Error("找不到可行配置，請檢查原料與成品長度。");
+    }
+  }
 
-    <div class="print-footer">
-        <div class="signature">
-            <div>操作人員：${escapeHTML(operator)}</div>
-            <div>覆核人員：${escapeHTML(checker)}</div>
-        </div>
+  beam.sort((a, b) =>
+    finalCompare(a, b, kerf, targetWaste, minReusable)
+  );
 
-        <p style="margin-top:20px;text-align:center;">
-            本排料單依實際機台鋸切損耗及端面修整條件執行
-        </p>
-    </div>
-    `;
-
-    output.innerHTML = html;
-    output.style.display = "block";
+  return beam[0];
 }
 
-// 列印 A4
-function printReport() {
+function calculate() {
+  hideError();
 
-    const output = document.getElementById("output");
+  try {
+    const remnantLength = Number(document.getElementById("remnant").value);
+    const stockLength = Number(document.getElementById("standard").value);
+    const kerf = Number(document.getElementById("kerf").value);
+    const targetWaste = Number(document.getElementById("targetWaste").value);
+    const minReusable = Number(document.getElementById("minReusable").value);
 
-    if (!output.innerHTML.trim()) {
-        alert("請先完成切割計算！");
-        return;
+    if (!Number.isInteger(remnantLength) || remnantLength < 0) {
+      throw new Error("現有餘料長度必須是 0 或正整數。");
     }
 
-    window.print();
+    if (!Number.isInteger(stockLength) || stockLength <= 0) {
+      throw new Error("新料長度必須是大於 0 的整數。");
+    }
+
+    if (!Number.isInteger(kerf) || kerf < 0) {
+      throw new Error("鋸切損耗必須是 0 或正整數。");
+    }
+
+    if (!Number.isInteger(targetWaste) || targetWaste < 0 ||
+        !Number.isInteger(minReusable) || minReusable <= targetWaste) {
+      throw new Error("可回收長度必須大於接近滿料判定值。");
+    }
+
+    const demand = getDemand();
+
+    const totalPieces = [...demand.values()]
+      .reduce((sum, count) => sum + count, 0);
+
+    if (totalPieces > 100) {
+      throw new Error("目前最多支援 100 件成品，避免計算時間過長。");
+    }
+
+    const result = optimize(
+      demand,
+      remnantLength,
+      stockLength,
+      kerf,
+      targetWaste,
+      minReusable
+    );
+
+    displayResult(
+      result,
+      demand,
+      remnantLength,
+      stockLength,
+      kerf,
+      targetWaste,
+      minReusable
+    );
+
+  } catch (err) {
+    showError(err.message || "計算發生錯誤。");
+  }
 }
 
+function displayResult(
+  state,
+  demand,
+  remnantLength,
+  stockLength,
+  kerf,
+  targetWaste,
+  minReusable
+) {
+  // 新料在前，現有餘料在後
+  const newBins = state.bins.filter(b => b.type === "new");
+  const remnantBins = state.bins.filter(b => b.type === "remnant");
+
+  const bins = [
+    ...newBins,
+    ...remnantBins
+  ];
+
+  // 即使餘料沒有使用，也保留欄位供現場核對
+  const labels = [];
+  let newIndex = 0;
+  let remnantIndex = 0;
+
+  bins.forEach(bin => {
+    if (bin.type === "new") {
+      newIndex++;
+      labels.push(`新料${newIndex}`);
+    } else {
+      remnantIndex++;
+      labels.push(`餘料${remnantIndex}`);
+    }
+  });
+
+  const sizes = [...demand.keys()].sort((a, b) => b - a);
+
+  const totalPieces = [...demand.values()]
+    .reduce((sum, count) => sum + count, 0);
+
+  const totalProductLength = [...demand.entries()]
+    .reduce((sum, [size, count]) => sum + size * count, 0);
+
+  const usedNewBins = newBins.length;
+  const usedRemnantBins = remnantBins.filter(b => b.pieces.length > 0).length;
+
+  const totalCuts = bins.reduce(
+    (sum, bin) => sum + Math.max(0, bin.pieces.length - 1), 0
+  );
+
+  const totalKerf = totalCuts * kerf;
+
+  const totalRawLength = bins.reduce(
+    (sum, bin) => sum + bin.stock, 0
+  );
+
+  const totalRemaining = bins.reduce(
+    (sum, bin) => sum + remaining(bin, kerf), 0
+  );
+
+  document.getElementById("resultMeta").innerHTML =
+    `計算日期：${new Date().toLocaleDateString("zh-TW")}<br>` +
+    `新料標準長度：${stockLength} mm　｜　` +
+    `現有餘料輸入：${remnantLength} mm　｜　` +
+    `鋸切損耗：${kerf} mm／次`;
+
+  const summaryItems = [
+    ["成品總支數", `${totalPieces} 件`],
+    ["成品總長度", `${totalProductLength.toLocaleString()} mm`],
+    ["使用新料", `${usedNewBins} 支`],
+    ["使用現有餘料", `${usedRemnantBins} 支`],
+    ["鋸切總次數", `${totalCuts} 次`],
+    ["總剩餘長度", `${totalRemaining.toLocaleString()} mm`]
+  ];
+
+  document.getElementById("summary").innerHTML =
+    summaryItems.map(([label, value]) => `
+      <div class="summary-item">
+        <div class="label">${label}</div>
+        <div class="value">${value}</div>
+      </div>
+    `).join("");
+
+  let html = `
+    <thead>
+      <tr>
+        <th>成品長度</th>
+        ${bins.map((bin, i) => `
+          <th>${labels[i]}</th>
+        `).join("")}
+      </tr>
+
+      <tr>
+        <th>原料長度</th>
+        ${bins.map(bin => `
+          <th class="stock-length">${bin.stock.toLocaleString()} mm</th>
+        `).join("")}
+      </tr>
+    </thead>
+    <tbody>
+  `;
+
+  // 各尺寸成品數量矩陣
+  for (const size of sizes) {
+    html += `
+      <tr>
+        <td>${size.toLocaleString()}</td>
+        ${bins.map(bin => {
+          const count = bin.pieces.filter(p => p === size).length;
+          return `<td class="qty">${count > 0 ? count : ""}</td>`;
+        }).join("")}
+      </tr>
+    `;
+  }
+
+  html += `
+      <tr class="summary-row">
+        <td>成品支數</td>
+        ${bins.map(bin => `<td>${bin.pieces.length || "—"}</td>`).join("")}
+      </tr>
+
+      <tr class="summary-row">
+        <td>成品總長</td>
+        ${bins.map(bin => {
+          const total = bin.pieces.reduce((s, p) => s + p, 0);
+          return `<td>${total ? total.toLocaleString() : "—"}</td>`;
+        }).join("")}
+      </tr>
+
+      <tr class="summary-row">
+        <td>鋸切次數</td>
+        ${bins.map(bin => {
+          const cuts = Math.max(0, bin.pieces.length - 1);
+          return `<td>${bin.pieces.length ? cuts : "—"}</td>`;
+        }).join("")}
+      </tr>
+
+      <tr class="summary-row">
+        <td>鋸切損耗</td>
+        ${bins.map(bin => {
+          const cuts = Math.max(0, bin.pieces.length - 1);
+          return `<td>${bin.pieces.length ? cuts * kerf : "—"}</td>`;
+        }).join("")}
+      </tr>
+
+      <tr class="remaining-row">
+        <td>剩餘長度</td>
+        ${bins.map(bin => {
+          const rem = remaining(bin, kerf);
+          return `<td>${rem.toLocaleString()} mm</td>`;
+        }).join("")}
+      </tr>
+
+      <tr class="remaining-row">
+        <td>餘料狀態</td>
+        ${bins.map(bin => {
+          if (bin.pieces.length === 0) {
+            return `<td><span class="status unused">未使用</span></td>`;
+          }
+
+          const rem = remaining(bin, kerf);
+
+          if (rem <= targetWaste) {
+            return `<td><span class="status tight">接近滿料</span></td>`;
+          }
+
+          if (rem >= minReusable) {
+            return `<td><span class="status reusable">可回收</span></td>`;
+          }
+
+          return `<td><span class="status scrap">零碎餘料</span></td>`;
+        }).join("")}
+      </tr>
+    </tbody>
+  `;
+
+  document.getElementById("matrixTable").innerHTML = html;
+  document.getElementById("resultSection").style.display = "block";
+
+  // 檢查需求數量是否與配置矩陣一致
+  const plannedCounts = new Map();
+
+  bins.forEach(bin => {
+    bin.pieces.forEach(piece => {
+      plannedCounts.set(piece, (plannedCounts.get(piece) || 0) + 1);
+    });
+  });
+
+  for (const [size, count] of demand.entries()) {
+    if ((plannedCounts.get(size) || 0) !== count) {
+      throw new Error(`配置驗證失敗：${size} mm 數量不一致。`);
+    }
+  }
+
+  // 檢查長度平衡
+  if (totalRawLength !== totalProductLength + totalKerf + totalRemaining) {
+    throw new Error("長度平衡驗證失敗，請檢查計算結果。");
+  }
+}
+
+// 初始建立空白需求列
+for (let i = 0; i < 5; i++) {
+  addDemandRow();
+}
 </script>
 
 </body>
